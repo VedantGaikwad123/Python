@@ -1,0 +1,37 @@
+# Virtual Environments
+venv/
+env/
+myenv/
+myenv1/
+.venv/
+ENV/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+
+# Distribution / packaging
+.Python
+build/
+dist/
+*.egg-info/
+*.egg
+
+# IDE / Editor
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# Environment variables
+.env
+*.env
+
+# OS
+.DS_Store
+Thumbs.db
