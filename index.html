@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Management Dashboard</title>
+  <meta name="description" content="A modern student management portal to create, view, update and delete student records." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f1a;
+      --surface: #131625;
+      --card: #181b2e;
+      --card2: #1e2236;
+      --border: rgba(255,255,255,0.07);
+      --accent: #6c63ff;
+      --accent2: #a78bfa;
+      --success: #22d3a5;
+      --danger: #f87171;
+      --warn: #fbbf24;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.45);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background glow ── */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px; left: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(108,99,255,0.18) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -200px; right: -100px;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(167,139,250,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Layout ── */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(13,15,26,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 68px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .logo {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .logo-text { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+    .logo-text span { color: var(--accent2); }
+
+    .header-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(34,211,165,0.12);
+      color: var(--success);
+      border: 1px solid rgba(34,211,165,0.25);
+      padding: 6px 14px; border-radius: 20px;
+      font-size: 13px; font-weight: 500;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+    main {
+      position: relative; z-index: 1;
+      max-width: 1200px; margin: 0 auto;
+      padding: 40px 24px;
+    }
+
+    /* ── Stats cards ── */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px; margin-bottom: 32px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); border-color: rgba(108,99,255,0.4); }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+    .stat-value { font-size: 32px; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+    /* ── Section header ── */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .section-title { font-size: 20px; font-weight: 700; }
+
+    /* ── Panel layout ── */
+    .panel-grid {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .panel-grid { grid-template-columns: 1fr; } }
+
+    /* ── Table ── */
+    .table-wrapper {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .table-toolbar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .search-input {
+      flex: 1;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 14px 9px 38px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+      position: relative;
+    }
+    .search-wrap { flex:1; position: relative; }
+    .search-wrap svg { position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--muted); }
+    .search-input:focus { border-color: var(--accent); }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: rgba(108,99,255,0.08); }
+    th {
+      padding: 13px 18px;
+      text-align: left; font-size: 12px;
+      text-transform: uppercase; letter-spacing: 0.8px;
+      color: var(--muted); font-weight: 600;
+    }
+    td {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      transition: background 0.15s;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background 0.15s; }
+    tbody tr:hover td { background: rgba(108,99,255,0.06); }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 12px; font-weight: 500;
+    }
+    .badge-domain {
+      background: rgba(167,139,250,0.15);
+      color: var(--accent2);
+      border: 1px solid rgba(167,139,250,0.25);
+    }
+    .id-pill {
+      background: rgba(108,99,255,0.15);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 12px; font-weight: 600;
+    }
+
+    .actions { display: flex; gap: 8px; }
+    .btn-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px; border: none;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.2s, transform 0.15s;
+    }
+    .btn-icon:hover { transform: scale(1.08); }
+    .btn-edit { background: rgba(108,99,255,0.15); color: var(--accent); }
+    .btn-edit:hover { background: rgba(108,99,255,0.3); }
+    .btn-del { background: rgba(248,113,113,0.12); color: var(--danger); }
+    .btn-del:hover { background: rgba(248,113,113,0.28); }
+
+    .empty-state {
+      text-align: center; padding: 60px 20px; color: var(--muted);
+    }
+    .empty-state svg { margin-bottom: 16px; opacity: 0.4; }
+    .empty-state p { font-size: 15px; }
+
+    /* ── Form panel ── */
+    .form-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .form-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .form-title { font-size: 15px; font-weight: 700; }
+    .form-body { padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 6px; }
+    .field input, .field select {
+      width: 100%;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(108,99,255,0.18);
+    }
+    .field select option { background: var(--card2); }
+
+    .btn {
+      padding: 11px 20px;
+      border: none; border-radius: var(--radius-sm);
+      font-family: inherit; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(108,99,255,0.35);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(108,99,255,0.5); }
+    .btn-secondary {
+      background: var(--card2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+    .btn-danger {
+      background: rgba(248,113,113,0.15);
+      color: var(--danger);
+      border: 1px solid rgba(248,113,113,0.25);
+    }
+    .btn-danger:hover { background: rgba(248,113,113,0.28); }
+
+    .btn-row { display: flex; gap: 10px; }
+    .btn-row .btn { flex: 1; }
+
+    /* ── Toast ── */
+    #toast-container {
+      position: fixed; bottom: 28px; right: 28px;
+      display: flex; flex-direction: column; gap: 10px;
+      z-index: 9999;
+    }
+    .toast {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--success);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      font-size: 14px;
+      box-shadow: var(--shadow);
+      animation: slideIn 0.3s ease;
+      min-width: 280px;
+    }
+    .toast.error { border-left-color: var(--danger); }
+    .toast.warn  { border-left-color: var(--warn); }
+    @keyframes slideIn { from{opacity:0;transform:translateX(40px);} to{opacity:1;transform:translateX(0);} }
+    @keyframes slideOut { from{opacity:1;transform:translateX(0);} to{opacity:0;transform:translateX(40px);} }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(6px);
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: 100%; max-width: 440px;
+      padding: 32px;
+      animation: popIn 0.25s ease;
+    }
+    @keyframes popIn { from{opacity:0;transform:scale(0.93);} to{opacity:1;transform:scale(1);} }
+    .modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .modal p { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+    .modal .btn-row { margin-top: 0; }
+
+    /* ── Skeleton ── */
+    .skeleton-row td { padding: 14px 18px; }
+    .skeleton {
+      background: linear-gradient(90deg, var(--card2) 25%, rgba(255,255,255,0.05) 50%, var(--card2) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 6px; height: 16px;
+    }
+    @keyframes shimmer { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
+
+    /* ── Loading spinner ── */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to{ transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🎓</div>
+    <div class="logo-text">Student<span>Hub</span></div>
+  </div>
+  <div class="header-badge">
+    <div class="dot"></div>
+    <span id="api-status">Connecting…</span>
+  </div>
+</header>
+
+<!-- ── Main ── -->
+<main>
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Students</div>
+      <div class="stat-value" id="stat-total">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg. Age</div>
+      <div class="stat-value" id="stat-avg">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Domains</div>
+      <div class="stat-value" id="stat-domains">—</div>
+    </div>
+  </div>
+
+  <!-- Panel -->
+  <div class="panel-grid">
+
+    <!-- Table -->
+    <div>
+      <div class="section-header">
+        <h1 class="section-title">All Students</h1>
+      </div>
+      <div class="table-wrapper">
+        <div class="table-toolbar">
+          <div class="search-wrap">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input class="search-input" id="search" type="text" placeholder="Search by name, domain…" oninput="filterTable()" />
+          </div>
+          <button class="btn btn-secondary" onclick="loadStudents()" id="refresh-btn" title="Refresh">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Age</th>
+                <th>Domain</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="student-tbody">
+              <tr class="skeleton-row"><td><div class="skeleton" style="width:30px"></div></td><td><div class="skeleton" style="width:120px"></div></td><td><div class="skeleton" style="width:30px"></div></td><td><div class="skeleton" style="width:100px"></div></td><td><div class="skeleton" style="width:60px"></div></td></tr>
+              <tr class="skeleton-row"><td><div class="skeleton" style="width:30px"></div></td><td><div class="skeleton" style="width:100px"></div></td><td><div class="skeleton" style="width:30px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:60px"></div></td></tr>
+              <tr class="skeleton-row"><td><div class="skeleton" style="width:30px"></div></td><td><div class="skeleton" style="width:140px"></div></td><td><div class="skeleton" style="width:30px"></div></td><td><div class="skeleton" style="width:110px"></div></td><td><div class="skeleton" style="width:60px"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form panel -->
+    <div class="form-panel">
+      <div class="form-header">
+        <div class="form-title" id="form-title">➕ Add New Student</div>
+        <button class="btn btn-secondary" id="cancel-btn" style="display:none;padding:6px 14px;font-size:13px" onclick="resetForm()">Cancel</button>
+      </div>
+      <div class="form-body">
+        <input type="hidden" id="edit-id" />
+        <div class="field">
+          <label for="f-name">Full Name</label>
+          <input id="f-name" type="text" placeholder="e.g. Alice Johnson" />
+        </div>
+        <div class="field">
+          <label for="f-age">Age</label>
+          <input id="f-age" type="number" min="1" max="100" placeholder="e.g. 21" />
+        </div>
+        <div class="field">
+          <label for="f-domain">Domain / Course</label>
+          <input id="f-domain" type="text" placeholder="e.g. Computer Science" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="submit-btn" onclick="submitForm()">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            <span id="submit-label">Create Student</span>
+          </button>
+        </div>
+        <!-- Patch section -->
+        <hr style="border:none;border-top:1px solid var(--border);margin:4px 0" />
+        <div style="font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.7px">Partial Update (PATCH)</div>
+        <div class="field">
+          <label for="p-id">Student ID</label>
+          <input id="p-id" type="number" placeholder="ID to patch" />
+        </div>
+        <div class="field">
+          <label for="p-name">New Name <span style="font-weight:400;text-transform:none;font-size:11px">(optional)</span></label>
+          <input id="p-name" type="text" placeholder="Leave blank to skip" />
+        </div>
+        <div class="field">
+          <label for="p-age">New Age <span style="font-weight:400;text-transform:none;font-size:11px">(optional)</span></label>
+          <input id="p-age" type="number" placeholder="Leave blank to skip" />
+        </div>
+        <div class="field">
+          <label for="p-domain">New Domain <span style="font-weight:400;text-transform:none;font-size:11px">(optional)</span></label>
+          <input id="p-domain" type="text" placeholder="Leave blank to skip" />
+        </div>
+        <button class="btn btn-secondary" onclick="patchStudent()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Apply Patch
+        </button>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- ── Delete confirm modal ── -->
+<div class="modal-overlay" id="del-modal">
+  <div class="modal">
+    <h2>Delete Student?</h2>
+    <p>This action is irreversible. The student record will be permanently removed from the database.</p>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" id="confirm-del-btn" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast container ── -->
+<div id="toast-container"></div>
+
+<script>
+  const API = 'http://localhost:8000';
+  let allStudents = [];
+  let deleteTargetId = null;
+
+  /* ── Fetch & render ── */
+  async function loadStudents() {
+    const tbody = document.getElementById('student-tbody');
+    tbody.innerHTML = skeletonRows(4);
+    try {
+      const res = await fetch(`${API}/students`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      allStudents = await res.json();
+      renderTable(allStudents);
+      updateStats(allStudents);
+      setStatus(true);
+    } catch(e) {
+      setStatus(false);
+      tbody.innerHTML = `<tr><td colspan="5">
+        <div class="empty-state">
+          <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <p>Could not reach the API. Make sure <code style="background:rgba(255,255,255,0.07);padding:2px 6px;border-radius:4px">uvicorn main:app</code> is running.</p>
+        </div>
+      </td></tr>`;
+      showToast('Cannot connect to backend', 'error');
+    }
+  }
+
+  function renderTable(students) {
+    const tbody = document.getElementById('student-tbody');
+    if (!students.length) {
+      tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><p>No students found. Add the first one!</p></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = students.map(s => `
+      <tr>
+        <td><span class="id-pill">#${s.id}</span></td>
+        <td style="font-weight:500">${esc(s.name)}</td>
+        <td>${s.age}</td>
+        <td><span class="badge badge-domain">${esc(s.domain)}</span></td>
+        <td>
+          <div class="actions">
+            <button class="btn-icon btn-edit" title="Edit" onclick="editStudent(${s.id})">
+              <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button class="btn-icon btn-del" title="Delete" onclick="openDeleteModal(${s.id})">
+              <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>`).join('');
+  }
+
+  function filterTable() {
+    const q = document.getElementById('search').value.toLowerCase();
+    const filtered = allStudents.filter(s =>
+      s.name.toLowerCase().includes(q) || s.domain.toLowerCase().includes(q)
+    );
+    renderTable(filtered);
+  }
+
+  function updateStats(students) {
+    document.getElementById('stat-total').textContent = students.length;
+    const avgAge = students.length
+      ? Math.round(students.reduce((a,s) => a + s.age, 0) / students.length)
+      : '—';
+    document.getElementById('stat-avg').textContent = students.length ? avgAge : '—';
+    const domains = new Set(students.map(s => s.domain)).size;
+    document.getElementById('stat-domains').textContent = students.length ? domains : '—';
+  }
+
+  /* ── Create / Update ── */
+  async function submitForm() {
+    const id     = document.getElementById('edit-id').value;
+    const name   = document.getElementById('f-name').value.trim();
+    const age    = parseInt(document.getElementById('f-age').value);
+    const domain = document.getElementById('f-domain').value.trim();
+
+    if (!name || !age || !domain) { showToast('Please fill all fields', 'warn'); return; }
+
+    const btn = document.getElementById('submit-btn');
+    setLoading(btn, true);
+
+    try {
+      const method  = id ? 'PUT' : 'POST';
+      const url     = id ? `${API}/students/${id}` : `${API}/students`;
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, age, domain })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      showToast(id ? 'Student updated!' : 'Student created!');
+      resetForm();
+      loadStudents();
+    } catch(e) {
+      showToast('Request failed: ' + e.message, 'error');
+    } finally {
+      setLoading(btn, false);
+    }
+  }
+
+  function editStudent(id) {
+    const s = allStudents.find(x => x.id === id);
+    if (!s) return;
+    document.getElementById('edit-id').value   = s.id;
+    document.getElementById('f-name').value    = s.name;
+    document.getElementById('f-age').value     = s.age;
+    document.getElementById('f-domain').value  = s.domain;
+    document.getElementById('form-title').textContent  = `✏️ Edit Student #${s.id}`;
+    document.getElementById('submit-label').textContent = 'Save Changes';
+    document.getElementById('cancel-btn').style.display = '';
+    document.querySelector('.form-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetForm() {
+    ['edit-id','f-name','f-age','f-domain'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('form-title').textContent     = '➕ Add New Student';
+    document.getElementById('submit-label').textContent   = 'Create Student';
+    document.getElementById('cancel-btn').style.display   = 'none';
+  }
+
+  /* ── Patch ── */
+  async function patchStudent() {
+    const id     = document.getElementById('p-id').value;
+    const name   = document.getElementById('p-name').value.trim() || null;
+    const age    = document.getElementById('p-age').value ? parseInt(document.getElementById('p-age').value) : null;
+    const domain = document.getElementById('p-domain').value.trim() || null;
+
+    if (!id) { showToast('Enter a Student ID to patch', 'warn'); return; }
+    if (!name && !age && !domain) { showToast('Provide at least one field to patch', 'warn'); return; }
+
+    const body = {};
+    if (name)   body.name   = name;
+    if (age)    body.age    = age;
+    if (domain) body.domain = domain;
+
+    try {
+      const res = await fetch(`${API}/students/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      showToast('Student partially updated!');
+      ['p-id','p-name','p-age','p-domain'].forEach(i => document.getElementById(i).value = '');
+      loadStudents();
+    } catch(e) {
+      showToast('Patch failed: ' + e.message, 'error');
+    }
+  }
+
+  /* ── Delete ── */
+  function openDeleteModal(id) {
+    deleteTargetId = id;
+    document.getElementById('del-modal').classList.add('open');
+  }
+  function closeModal() {
+    document.getElementById('del-modal').classList.remove('open');
+    deleteTargetId = null;
+  }
+  async function confirmDelete() {
+    if (!deleteTargetId) return;
+    const btn = document.getElementById('confirm-del-btn');
+    setLoading(btn, true);
+    try {
+      const res = await fetch(`${API}/students/${deleteTargetId}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      showToast('Student deleted!');
+      closeModal();
+      loadStudents();
+    } catch(e) {
+      showToast('Delete failed: ' + e.message, 'error');
+    } finally {
+      setLoading(btn, false);
+    }
+  }
+
+  /* ── Helpers ── */
+  function setStatus(ok) {
+    const el = document.getElementById('api-status');
+    el.textContent = ok ? 'API Online' : 'API Offline';
+    const badge = el.closest('.header-badge');
+    badge.style.background = ok ? 'rgba(34,211,165,0.12)' : 'rgba(248,113,113,0.12)';
+    badge.style.color      = ok ? 'var(--success)' : 'var(--danger)';
+    badge.style.borderColor= ok ? 'rgba(34,211,165,0.25)' : 'rgba(248,113,113,0.25)';
+    badge.querySelector('.dot').style.background = ok ? 'var(--success)' : 'var(--danger)';
+  }
+
+  function showToast(msg, type = 'success') {
+    const icons = { success: '✅', error: '❌', warn: '⚠️' };
+    const el = document.createElement('div');
+    el.className = `toast${type !== 'success' ? ' ' + type : ''}`;
+    el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+    document.getElementById('toast-container').appendChild(el);
+    setTimeout(() => {
+      el.style.animation = 'slideOut 0.3s ease forwards';
+      setTimeout(() => el.remove(), 300);
+    }, 3200);
+  }
+
+  function setLoading(btn, loading) {
+    if (loading) {
+      btn._orig = btn.innerHTML;
+      btn.innerHTML = '<div class="spinner"></div>';
+      btn.disabled = true;
+    } else {
+      btn.innerHTML = btn._orig;
+      btn.disabled = false;
+    }
+  }
+
+  function skeletonRows(n) {
+    return Array(n).fill(0).map(() => `
+      <tr class="skeleton-row">
+        <td><div class="skeleton" style="width:30px"></div></td>
+        <td><div class="skeleton" style="width:${100+Math.random()*60|0}px"></div></td>
+        <td><div class="skeleton" style="width:28px"></div></td>
+        <td><div class="skeleton" style="width:${80+Math.random()*50|0}px"></div></td>
+        <td><div class="skeleton" style="width:60px"></div></td>
+      </tr>`).join('');
+  }
+
+  function esc(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // close modal on overlay click
+  document.getElementById('del-modal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  // bootstrap
+  loadStudents();
+</script>
+</body>
+</html>
